@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Randomizer</title>
+<meta name="description" content="A free, fun, colorful random number generator." />
+
+<!-- Add-to-Home-Screen / PWA -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#5b21b6" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Randomizer" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" href="icons/icon-192.png" />
+
+<style>
+  :root{
+    --card: rgba(255,255,255,0.12);
+    --stroke: rgba(255,255,255,0.28);
+    --text: #ffffff;
+    --shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; margin:0; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--text);
+    background:linear-gradient(-45deg,#ff5f6d,#ffc371,#845ec2,#00c9a7,#4d8af0,#ff5f6d);
+    background-size:400% 400%;
+    animation:flow 18s ease infinite;
+    min-height:100dvh;
+    display:flex; align-items:center; justify-content:center;
+    padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
+    overflow:hidden;
+    touch-action:manipulation;
+  }
+  @keyframes flow{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    body{ animation:none; }
+  }
+
+  .card{
+    width:100%; max-width:420px;
+    background:var(--card);
+    border:1px solid var(--stroke);
+    border-radius:28px;
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    box-shadow:var(--shadow);
+    padding:26px 22px 24px;
+    text-align:center;
+  }
+  h1{
+    margin:0 0 2px;
+    font-size:26px; font-weight:800; letter-spacing:0.4px;
+    text-shadow:0 2px 12px rgba(0,0,0,0.25);
+  }
+  .subtitle{ margin:0 0 20px; font-size:13px; opacity:0.85; font-weight:500; }
+
+  .result{
+    position:relative;
+    background:rgba(0,0,0,0.18);
+    border-radius:22px;
+    padding:26px 14px;
+    margin-bottom:22px;
+    min-height:132px;
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #number{
+    font-size:clamp(52px, 20vw, 92px);
+    font-weight:900;
+    line-height:1;
+    letter-spacing:-1px;
+    text-shadow:0 6px 24px rgba(0,0,0,0.35);
+    word-break:break-all;
+  }
+  #number.pop{ animation:pop 0.5s cubic-bezier(.2,1.4,.35,1); }
+  @keyframes pop{
+    0%{ transform:scale(0.3); opacity:0; filter:blur(6px); }
+    60%{ transform:scale(1.12); }
+    100%{ transform:scale(1); opacity:1; filter:blur(0); }
+  }
+  .idle #number{ opacity:0.55; font-size:clamp(30px,10vw,44px); font-weight:800; }
+
+  .inputs{ display:flex; gap:12px; margin-bottom:20px; }
+  .field{ flex:1; text-align:left; }
+  .field label{
+    display:block; font-size:12px; font-weight:700;
+    text-transform:uppercase; letter-spacing:1px;
+    opacity:0.85; margin:0 0 6px 4px;
+  }
+  .field input{
+    width:100%;
+    font-size:22px; font-weight:800; text-align:center;
+    color:var(--text);
+    background:rgba(255,255,255,0.16);
+    border:1.5px solid var(--stroke);
+    border-radius:16px;
+    padding:14px 8px;
+    outline:none;
+    transition:border-color .15s, background .15s;
+    -moz-appearance:textfield;
+  }
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .field input:focus{ border-color:#fff; background:rgba(255,255,255,0.26); }
+
+  .buttons{ display:flex; gap:12px; }
+  button{
+    font-family:inherit; font-weight:800;
+    border:none; border-radius:16px;
+    padding:16px 10px; font-size:17px;
+    cursor:pointer; color:#fff;
+    transition:transform .08s, filter .15s, box-shadow .15s;
+    touch-action:manipulation;
+  }
+  button:active{ transform:scale(0.95); }
+  #generate{
+    flex:2;
+    background:linear-gradient(135deg,#ff6ec4,#7873f5);
+    box-shadow:0 10px 24px rgba(120,115,245,0.45);
+    font-size:19px;
+    letter-spacing:0.3px;
+  }
+  #generate:active{ filter:brightness(1.08); }
+  #reset{
+    flex:1;
+    background:rgba(255,255,255,0.16);
+    border:1.5px solid var(--stroke);
+  }
+  .error{
+    color:#fff; background:rgba(220,38,38,0.85);
+    border-radius:12px; padding:9px 12px;
+    font-size:13px; font-weight:600;
+    margin-bottom:14px;
+    display:none;
+  }
+  .error.show{ display:block; animation:shake .4s; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0) }
+    25%{ transform:translateX(-6px) }
+    75%{ transform:translateX(6px) }
+  }
+  .hint{ margin:16px 0 0; font-size:11px; opacity:0.7; }
+
+  canvas#confetti{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:99;
+  }
+</style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <main class="card idle" id="card">
+    <h1>🎲 Randomizer</h1>
+    <p class="subtitle">Pick a range, hit generate!</p>
+
+    <div class="error" id="error"></div>
+
+    <div class="result">
+      <div id="number">?</div>
+    </div>
+
+    <div class="inputs">
+      <div class="field">
+        <label for="min">Min</label>
+        <input id="min" type="number" inputmode="numeric" value="1" />
+      </div>
+      <div class="field">
+        <label for="max">Max</label>
+        <input id="max" type="number" inputmode="numeric" value="100" />
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="generate">Generate ✨</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <p class="hint">Free forever · Add to your home screen for app mode</p>
+  </main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const minEl = $('min'), maxEl = $('max'), numEl = $('number');
+  const card = $('card'), errEl = $('error');
+
+  // Remember last-used range
+  try{
+    const saved = JSON.parse(localStorage.getItem('randomizer') || '{}');
+    if(saved.min !== undefined) minEl.value = saved.min;
+    if(saved.max !== undefined) maxEl.value = saved.max;
+  }catch(e){}
+
+  function saveRange(){
+    try{ localStorage.setItem('randomizer', JSON.stringify({min:minEl.value, max:maxEl.value})); }catch(e){}
+  }
+
+  function showError(msg){
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+    buzz(60);
+  }
+  function clearError(){ errEl.classList.remove('show'); }
+
+  function buzz(ms){
+    if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
+  }
+
+  function generate(){
+    clearError();
+    let min = Math.floor(Number(minEl.value));
+    let max = Math.floor(Number(maxEl.value));
+
+    if(minEl.value === '' || maxEl.value === '' || isNaN(min) || isNaN(max)){
+      return showError('Please enter numbers for min and max.');
+    }
+    if(min > max){ [min, max] = [max, min]; } // be forgiving, just swap
+
+    saveRange();
+    const result = Math.floor(Math.random() * (max - min + 1)) + min;
+
+    card.classList.remove('idle');
+    numEl.textContent = result.toLocaleString();
+    numEl.classList.remove('pop');
+    void numEl.offsetWidth; // restart animation
+    numEl.classList.add('pop');
+
+    buzz(30);
+    confetti.fire();
+  }
+
+  function reset(){
+    clearError();
+    minEl.value = 1; maxEl.value = 100;
+    saveRange();
+    card.classList.add('idle');
+    numEl.classList.remove('pop');
+    numEl.textContent = '?';
+    buzz(20);
+  }
+
+  $('generate').addEventListener('click', generate);
+  $('reset').addEventListener('click', reset);
+  [minEl, maxEl].forEach(el => el.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); el.blur(); generate(); }
+  }));
+
+  /* ---------- Confetti (self-contained, no libraries) ---------- */
+  const confetti = (function(){
+    const cv = $('confetti'), ctx = cv.getContext('2d');
+    let W, H, dpr, pieces = [], raf = null;
+    const colors = ['#ff6ec4','#7873f5','#ffd166','#06d6a0','#4d8af0','#ff5f6d','#ffffff'];
+
+    function resize(){
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.width = innerWidth * dpr;
+      H = cv.height = innerHeight * dpr;
+    }
+    resize();
+    addEventListener('resize', resize);
+
+    function fire(){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const cx = W/2, cy = H*0.42;
+      const count = 90;
+      for(let i=0;i<count;i++){
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (4 + Math.random()*9) * dpr;
+        pieces.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle)*speed,
+          vy: Math.sin(angle)*speed - 6*dpr,
+          size: (5 + Math.random()*7) * dpr,
+          color: colors[(Math.random()*colors.length)|0],
+          rot: Math.random()*6.28,
+          vr: (Math.random()-0.5)*0.4,
+          life: 1
+        });
+      }
+      if(!raf) raf = requestAnimationFrame(tick);
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+      const grav = 0.28 * dpr;
+      for(let i=pieces.length-1;i>=0;i--){
+        const p = pieces[i];
+        p.vy += grav;
+        p.vx *= 0.99;
+        p.x += p.vx; p.y += p.vy;
+        p.rot += p.vr;
+        p.life -= 0.008;
+        if(p.life <= 0 || p.y > H + 40){ pieces.splice(i,1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+        ctx.restore();
+      }
+      if(pieces.length){ raf = requestAnimationFrame(tick); }
+      else { ctx.clearRect(0,0,W,H); raf = null; }
+    }
+
+    return { fire };
+  })();
+
+  // Register service worker for offline app-mode (optional, ignore errors)
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
