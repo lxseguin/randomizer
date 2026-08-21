@@ -117,10 +117,10 @@
     15%{  opacity:1; }
     100%{ transform:translate(-50%,-50%) scale(1.12); opacity:1; }
   }
-  /* blue up close, shifting to pink as it swells */
+  /* blue up close, shifting to a soft pink as it swells (stays clear of red) */
   @keyframes tint{
     0%{   filter:blur(20px) saturate(160%) hue-rotate(0deg); }
-    100%{ filter:blur(22px) saturate(185%) hue-rotate(120deg); }
+    100%{ filter:blur(22px) saturate(150%) hue-rotate(95deg); }
   }
   @keyframes flash{
     0%{ opacity:0.9; transform:scale(0.6); }
