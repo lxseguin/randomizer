@@ -73,14 +73,49 @@
     min-height:132px;
     display:flex; align-items:center; justify-content:center;
     overflow:hidden;
+    transition:box-shadow .2s;
+  }
+  /* soft rainbow that fills the box while building suspense */
+  .result::before{
+    content:"";
+    position:absolute; inset:0;
+    background:conic-gradient(from 0deg,
+      #ff5f6d,#ffc371,#ffd166,#06d6a0,#00c9a7,#4d8af0,#845ec2,#ff6ec4,#ff5f6d);
+    opacity:0;
+    transform:scale(1.4);
+    filter:blur(10px) saturate(140%);
+    transition:opacity .35s ease;
+    pointer-events:none;
+  }
+  .result.rolling::before{
+    opacity:0.85;
+    animation:spin 1s linear infinite;
+  }
+  .result.rolling{ box-shadow:0 0 46px rgba(255,255,255,0.45); }
+  /* brief bright flash at the moment of reveal */
+  .result.flash::after{
+    content:"";
+    position:absolute; inset:0;
+    background:radial-gradient(circle at center, #fff, rgba(255,255,255,0));
+    animation:flash .45s ease-out forwards;
+    pointer-events:none;
+  }
+  @keyframes spin{ to{ transform:scale(1.4) rotate(360deg); } }
+  @keyframes flash{
+    0%{ opacity:0.9; transform:scale(0.6); }
+    100%{ opacity:0; transform:scale(1.6); }
   }
   #number{
+    position:relative; z-index:1;
     font-size:clamp(52px, 20vw, 92px);
     font-weight:900;
     line-height:1;
     letter-spacing:-1px;
     text-shadow:0 6px 24px rgba(0,0,0,0.35);
     word-break:break-all;
+  }
+  .result.rolling #number{
+    opacity:0;              /* number stays hidden while the rainbow fills */
   }
   #number.pop{ animation:pop 0.5s cubic-bezier(.2,1.4,.35,1); }
   @keyframes pop{
@@ -217,7 +252,14 @@
     if(navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} }
   }
 
+  const resultBox = document.querySelector('.result');
+  const genBtn = $('generate');
+  let rolling = false;
+
+  function randIn(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+
   function generate(){
+    if(rolling) return; // ignore taps mid-roll
     clearError();
     let min = Math.floor(Number(minEl.value));
     let max = Math.floor(Number(maxEl.value));
@@ -228,20 +270,60 @@
     if(min > max){ [min, max] = [max, min]; } // be forgiving, just swap
 
     saveRange();
-    const result = Math.floor(Math.random() * (max - min + 1)) + min;
+    const result = randIn(min, max);
+
+    // Respect reduced-motion: reveal instantly, no suspense.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ reveal(result); return; }
+
+    // ---- Suspense build (~1s): rainbow fills, number hidden ----
+    rolling = true;
+    genBtn.disabled = true;
+    genBtn.style.opacity = '0.7';
+    card.classList.add('idle');           // dims the "?" placeholder
+    resultBox.classList.remove('flash');
+    numEl.classList.remove('pop');
+    numEl.textContent = '?';
+    resultBox.classList.add('rolling');
+    buzz(20);
+
+    const DURATION = 1000;
+    rollTimer = setTimeout(function(){
+      rollTimer = null;
+      rolling = false;
+      resultBox.classList.remove('rolling');
+      reveal(result);
+    }, DURATION);
+  }
+
+  let rollTimer = null;
+
+  function reveal(result){
+    genBtn.disabled = false;
+    genBtn.style.opacity = '';
+
+    // confetti first, then the number pops out of the burst
+    confetti.fire();
+    buzz([0, 40, 30, 60]); // celebratory little pattern
+
+    resultBox.classList.remove('flash');
+    void resultBox.offsetWidth;
+    resultBox.classList.add('flash');
 
     card.classList.remove('idle');
     numEl.textContent = result.toLocaleString();
     numEl.classList.remove('pop');
     void numEl.offsetWidth; // restart animation
     numEl.classList.add('pop');
-
-    buzz(30);
-    confetti.fire();
   }
 
   function reset(){
     clearError();
+    if(rollTimer){ clearTimeout(rollTimer); rollTimer = null; }
+    rolling = false;
+    genBtn.disabled = false;
+    genBtn.style.opacity = '';
+    resultBox.classList.remove('rolling', 'flash');
     minEl.value = 1; maxEl.value = 100;
     saveRange();
     card.classList.add('idle');
