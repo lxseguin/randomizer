@@ -309,23 +309,30 @@
     buzz(20);
 
     const DURATION = 1000;
+    // Pop the confetti a hair before the reveal, right as the shockwave peaks.
+    confettiTimer = setTimeout(function(){
+      confettiTimer = null;
+      confetti.fire();
+      buzz([0, 40, 30, 60]); // celebratory little pattern
+    }, DURATION - 130);
     rollTimer = setTimeout(function(){
       rollTimer = null;
       rolling = false;
       resultBox.classList.remove('rolling');
-      reveal(result);
+      reveal(result, true);
     }, DURATION);
   }
 
-  let rollTimer = null;
+  let rollTimer = null, confettiTimer = null;
 
-  function reveal(result){
+  function reveal(result, firedConfetti){
     genBtn.disabled = false;
     genBtn.style.opacity = '';
 
-    // confetti first, then the number pops out of the burst
-    confetti.fire();
-    buzz([0, 40, 30, 60]); // celebratory little pattern
+    if(!firedConfetti){          // reduced-motion path: no suspense timer ran
+      confetti.fire();
+      buzz([0, 40, 30, 60]);
+    }
 
     resultBox.classList.remove('flash');
     void resultBox.offsetWidth;
@@ -341,6 +348,7 @@
   function reset(){
     clearError();
     if(rollTimer){ clearTimeout(rollTimer); rollTimer = null; }
+    if(confettiTimer){ clearTimeout(confettiTimer); confettiTimer = null; }
     rolling = false;
     genBtn.disabled = false;
     genBtn.style.opacity = '';
