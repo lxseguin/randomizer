@@ -1,5 +1,6 @@
-// Simple offline cache so the app works after being added to the home screen.
-const CACHE = 'randomizer-v1';
+// Offline support that still shows updates immediately.
+// Strategy: network-first (always try the live version), fall back to cache only when offline.
+const CACHE = 'randomizer-v2';
 const ASSETS = ['.', 'index.html', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 
@@ -18,10 +19,14 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    // Try the network first so changes appear right away.
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
       return res;
-    }).catch(() => caches.match('index.html')))
+    }).catch(() =>
+      // Offline: serve the saved copy (or the app shell for navigations).
+      caches.match(e.request).then(hit => hit || caches.match('index.html'))
+    )
   );
 });
