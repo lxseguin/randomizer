@@ -75,23 +75,33 @@
     overflow:hidden;
     transition:box-shadow .2s;
   }
-  /* soft rainbow that fills the box while building suspense */
+  /* iridescent gradient that blooms out from the center while building suspense */
   .result::before{
     content:"";
-    position:absolute; inset:0;
-    background:conic-gradient(from 0deg,
-      #ff5f6d,#ffc371,#ffd166,#06d6a0,#00c9a7,#4d8af0,#845ec2,#ff6ec4,#ff5f6d);
+    position:absolute;
+    left:50%; top:50%;
+    width:240%; aspect-ratio:1;
+    border-radius:50%;
+    transform:translate(-50%,-50%) scale(0);
+    background:radial-gradient(circle at 50% 42%,
+      #f6f1ff 0%,     /* luminous core */
+      #8b6cff 26%,    /* electric violet */
+      #c84dff 50%,    /* magenta */
+      #46d8ff 76%,    /* cyan shimmer */
+      #3a1b9e 100%);  /* deep indigo edge */
+    filter:blur(20px) saturate(165%);
     opacity:0;
-    transform:scale(1.4);
-    filter:blur(10px) saturate(140%);
-    transition:opacity .35s ease;
     pointer-events:none;
+    mix-blend-mode:screen;
   }
   .result.rolling::before{
-    opacity:0.85;
-    animation:spin 1s linear infinite;
+    animation:
+      bloom 1s cubic-bezier(.16,.84,.28,1) forwards,
+      shimmer 1.8s ease-in-out infinite;
   }
-  .result.rolling{ box-shadow:0 0 46px rgba(255,255,255,0.45); }
+  .result.rolling{
+    box-shadow:0 0 60px rgba(139,108,255,0.55), inset 0 0 40px rgba(70,216,255,0.15);
+  }
   /* brief bright flash at the moment of reveal */
   .result.flash::after{
     content:"";
@@ -100,7 +110,17 @@
     animation:flash .45s ease-out forwards;
     pointer-events:none;
   }
-  @keyframes spin{ to{ transform:scale(1.4) rotate(360deg); } }
+  @keyframes bloom{
+    0%{   transform:translate(-50%,-50%) scale(0);     opacity:0; }
+    22%{  opacity:1; }
+    82%{  transform:translate(-50%,-50%) scale(1.03); }
+    100%{ transform:translate(-50%,-50%) scale(1);     opacity:1; }
+  }
+  /* subtle iridescent hue-shift as it expands */
+  @keyframes shimmer{
+    0%,100%{ filter:blur(20px) saturate(165%) hue-rotate(0deg); }
+    50%{     filter:blur(22px) saturate(180%) hue-rotate(28deg); }
+  }
   @keyframes flash{
     0%{ opacity:0.9; transform:scale(0.6); }
     100%{ opacity:0; transform:scale(1.6); }
